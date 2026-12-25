@@ -1,0 +1,10 @@
+{
+  "mode": "pre",
+  "tag": "next",
+  "initialVersions": {
+    "typeorm-encryption-decryption": "0.0.0"
+  },
+  "changesets": [
+    "first-release"
+  ]
+}
