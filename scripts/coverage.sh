@@ -27,4 +27,5 @@ if [[ -z "${TFE_PG_URL:-}" || -z "${TFE_MYSQL_URL:-}" ]]; then
   echo 'Without PostgreSQL and MySQL the code for them is not reached: the limit for branches is 85% here, 90% in CI.'
   limits=(--coverage.thresholds.branches=85)
 fi
-npx vitest --merge-reports=coverage/blob --coverage ${limits[@]+"${limits[@]}"}
+# With `run`: in a terminal vitest would watch, and then it cannot merge.
+npx vitest run --merge-reports=coverage/blob --coverage ${limits[@]+"${limits[@]}"}

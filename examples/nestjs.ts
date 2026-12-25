@@ -69,8 +69,12 @@ async function main(): Promise<void> {
   const ada = await users.findByEmail('ADA@example.com');
   if (ada?.salary !== 5000 || ada.born.getTime() !== born.getTime()) throw new Error('wrong value');
   const [stored] = await app.get(DataSource).query('SELECT * FROM users');
-  if (/ada|5000|1990/.test(JSON.stringify(stored)))
-    throw new Error('readable value in the database');
+  // Every value has the encrypted form. A search for "ada" would be wrong here:
+  // random characters spell such a short word now and then.
+  const isEncrypted = [stored.email, stored.salary, stored.born].every((value) =>
+    /^tfe1\.[\w.-]+$/.test(value),
+  );
+  if (!isEncrypted) throw new Error('readable value in the database');
   await app.close();
   console.log('nestjs example ok');
 }
