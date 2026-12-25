@@ -117,7 +117,7 @@ jobs:
           MARIADB_ROOT_PASSWORD: test
         ports: ['${{ matrix.port }}:${{ matrix.port }}']
         options: >-
-          --health-cmd "${{ matrix.database == 'postgres' && 'pg_isready -h 127.0.0.1 -U postgres' || format('{0} -h127.0.0.1 -uroot -ptest -e status', matrix.database) }}"
+          --health-cmd "${{ matrix.database == 'postgres' && 'pg_isready -h 127.0.0.1 -U postgres' || format('{0} -h127.0.0.1 -uroot -ptest -e ''SELECT 1''', matrix.database) }}"
           --health-interval 2s --health-timeout 5s --health-retries 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -168,7 +168,7 @@ jobs:
           MYSQL_ROOT_PASSWORD: test
         ports: ['3306:3306']
         options: >-
-          --health-cmd "mysql -h127.0.0.1 -uroot -ptest -e status"
+          --health-cmd "mysql -h127.0.0.1 -uroot -ptest -e 'SELECT 1'"
           --health-interval 5s --health-timeout 5s --health-retries 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
