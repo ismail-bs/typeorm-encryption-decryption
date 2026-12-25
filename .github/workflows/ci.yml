@@ -69,10 +69,6 @@ jobs:
                       servers.append({
                           'database': database, 'version': tag, 'typeorm': t, 'line': l,
                           'port': 5432 if isPostgres else 3306,
-                          'url': 'postgres://postgres:test@127.0.0.1:5432/postgres' if isPostgres
-                                 else f'{database}://root:test@127.0.0.1:3306/mysql',
-                          'health': 'pg_isready -h 127.0.0.1 -U postgres' if isPostgres
-                                    else f'{database} -h127.0.0.1 -uroot -ptest -e status',
                       })
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
               out.write('embedded=' + json.dumps({'include': embedded}) + '\n')
@@ -103,6 +99,8 @@ jobs:
           TFE_DB: sqljs
           TFE_TYPEORM: ${{ matrix.line }}
 
+  # The addresses are here and not in the plan: GitHub drops the whole output of
+  # a job if something in it looks like a password, as in mysql://root:test@...
   servers:
     name: ${{ matrix.database }} ${{ matrix.version }} · TypeORM ${{ matrix.typeorm }}
     needs: plan
@@ -119,7 +117,7 @@ jobs:
           MARIADB_ROOT_PASSWORD: test
         ports: ['${{ matrix.port }}:${{ matrix.port }}']
         options: >-
-          --health-cmd "${{ matrix.health }}"
+          --health-cmd "${{ matrix.database == 'postgres' && 'pg_isready -h 127.0.0.1 -U postgres' || format('{0} -h127.0.0.1 -uroot -ptest -e status', matrix.database) }}"
           --health-interval 2s --health-timeout 5s --health-retries 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -133,7 +131,7 @@ jobs:
       - run: npx vitest run
         env:
           TFE_DB: ${{ matrix.database }}
-          TFE_DB_URL: ${{ matrix.url }}
+          TFE_DB_URL: ${{ matrix.database == 'postgres' && 'postgres://postgres:test@127.0.0.1:5432/postgres' || format('{0}://root:test@127.0.0.1:3306/mysql', matrix.database) }}
           TFE_TYPEORM: ${{ matrix.line }}
 
   native-sqlite:
