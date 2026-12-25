@@ -1,6 +1,6 @@
 {
   "name": "typeorm-encryption-decryption",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "Field-level encryption for TypeORM: AES-256-GCM columns, search and unique values through a blind index, key rotation, KMS keys. PostgreSQL, MySQL, MariaDB, SQLite. No deps.",
   "keywords": [
     "typeorm",
