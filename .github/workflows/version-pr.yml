@@ -1,0 +1,34 @@
+# Keeps a "Version packages" pull request open with the pending changesets
+# applied (version bump + CHANGELOG). Merging it does not publish; publishing
+# is the manual release workflow.
+name: version-pr
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: yarn
+      - run: yarn install --frozen-lockfile --ignore-scripts
+      # v1, not v2: changesets/action v2 needs Changesets CLI v3, and this
+      # project uses CLI v2 (@changesets/cli ^2). Dependabot opens no major updates.
+      - uses: changesets/action@a45c4d594aa4e2c509dc14a9f2b3b67ba3780d0d # v1.9.0
+        with:
+          version: npx changeset version
+          title: 'chore: version packages'
+          commit: 'chore: version packages'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

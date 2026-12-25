@@ -1,0 +1,5 @@
+# Every change needs the maintainer's review; crypto, the guard and release files most of all.
+*                    @ismail-bs
+/src/crypto.ts       @ismail-bs
+/src/guard.ts        @ismail-bs
+/.github/workflows/  @ismail-bs

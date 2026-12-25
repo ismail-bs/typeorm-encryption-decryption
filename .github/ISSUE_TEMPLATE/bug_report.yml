@@ -1,0 +1,28 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security problems: do not open an issue.** Use Security → Report a vulnerability. A query that returns wrong rows, or sends a readable value to the database, is a security problem.
+        Never paste real keys or personal data; use fake ones.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: package, typeorm, database driver, database, Node.js
+      placeholder: 1.0.0, typeorm 1.1.4, pg 8.23, PostgreSQL 18, Node.js 24
+    validations: { required: true }
+  - type: textarea
+    id: schema
+    attributes:
+      label: Entity (with fake keys)
+      render: ts
+    validations: { required: true }
+  - type: textarea
+    id: repro
+    attributes:
+      label: The query, expected and actual result
+      description: For a query that is refused but should work, add what .getQuery() gives with ordinary columns.
+    validations: { required: true }

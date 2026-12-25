@@ -1,0 +1,207 @@
+# Publishes one version to npm, with two approvals by the maintainer:
+#   1. GitHub: the "npm-publish" environment holds the job until approved.
+#   2. npm: the version is staged (`npm stage publish`), not published. It
+#      stays hidden until approved on npmjs.com → package → Staged Packages,
+#      with 2FA. A stolen GitHub account alone cannot publish.
+# Uses npm trusted publishing (OIDC): no npm token exists in this repository.
+# Started by hand (Actions → release → Run workflow). Runbook: docs/RELEASING.md.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to publish; must equal package.json (typed confirmation)
+        required: true
+      dist_tag:
+        description: npm dist-tag. Prereleases go to "next"; "latest" only after the prerelease smoke test
+        required: true
+        type: choice
+        options: [next, latest]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # Packs before anything else runs, with the locked dependencies only. The
+  # gates install the newest Next.js and others to test with; if one of those
+  # was compromised, it could replace the artifact, but not the checksum: that
+  # is an output of this job, which only this job can set.
+  pack:
+    name: Build and pack
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')
+    outputs:
+      sha256: ${{ steps.pack.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Check the typed version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          DIST_TAG: ${{ inputs.dist_tag }}
+        run: |
+          actual="$(node -p 'require("./package.json").version')"
+          [ "$actual" = "$INPUT_VERSION" ] || { echo "package.json is $actual, not $INPUT_VERSION"; exit 1; }
+          case "$actual" in
+            *-*) [ "$DIST_TAG" = next ] || { echo "a prerelease must use the next dist-tag"; exit 1; } ;;
+            *) [ "$DIST_TAG" != next ] || { echo "a stable version must not use next"; exit 1; } ;;
+          esac
+      - run: yarn install --frozen-lockfile --ignore-scripts
+      - run: npm run build
+      - name: Pack
+        id: pack
+        run: |
+          npm pack --ignore-scripts
+          sha256sum typeorm-encryption-decryption-*.tgz | tee SHA256SUMS.txt
+          echo "sha256=$(cut -d' ' -f1 SHA256SUMS.txt)" >> "$GITHUB_OUTPUT"
+          echo "shasum on npmjs.com: $(sha1sum typeorm-encryption-decryption-*.tgz | cut -d' ' -f1)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tarball
+          path: |
+            typeorm-encryption-decryption-*.tgz
+            SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  verify:
+    name: Gates
+    runs-on: ubuntu-latest
+    needs: pack
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: yarn install --frozen-lockfile --ignore-scripts
+      - run: npm run build
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarball
+          path: packed
+      # The files that were packed are the ones that this job tests, and no others.
+      - run: |
+          tar -xzf packed/*.tgz -C packed
+          mkdir packed/again packed/here
+          npm pack --ignore-scripts --pack-destination packed/again
+          tar -xzf packed/again/*.tgz -C packed/here
+          diff -r packed/here/package packed/package
+          rm -r packed
+      - run: bash scripts/prepublish-gates.sh
+
+  publish:
+    name: Stage on npm (${{ inputs.dist_tag }}); approve on npmjs.com
+    needs: [pack, verify]
+    runs-on: ubuntu-latest
+    # Required reviewer: the maintainer. Configure in Settings → Environments.
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write # OIDC for npm trusted publishing and provenance
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # Staged publishing needs npm >= 11.15.0 (trusted publishing 11.5.1).
+      # An exact version: this job can request publishing rights.
+      - run: npm install -g npm@11.21.3
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarball
+      # Exactly one file, and the one that the first job made.
+      - env:
+          SHA256: ${{ needs.pack.outputs.sha256 }}
+        run: |
+          files=(typeorm-encryption-decryption-*.tgz)
+          [ "${#files[@]}" -eq 1 ] || { echo "expected one tarball: ${files[*]}"; exit 1; }
+          echo "$SHA256  ${files[0]}" | sha256sum -c
+      # The exact tarball that passed the gates is staged, not a rebuild. The
+      # trusted publisher on npm allows only staging ("Allow npm publish"
+      # unticked), so this cannot publish directly even if changed.
+      - run: npm stage publish ./typeorm-encryption-decryption-*.tgz --tag "$DIST_TAG" --access public --provenance
+        env:
+          DIST_TAG: ${{ inputs.dist_tag }}
+      - name: Next step
+        env:
+          VERSION: ${{ inputs.version }}
+        run: echo "::notice::Staged $VERSION. Approve it on npmjs.com → typeorm-encryption-decryption → Staged Packages (2FA). The smoke test waits up to 2 hours for it."
+
+  # Only after the version is public on npm (approved) and passed the smoke
+  # test: no tag or release for a version that was never approved.
+  github-release:
+    name: Tag and GitHub Release
+    needs: [pack, smoke]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tarball
+      - env:
+          SHA256: ${{ needs.pack.outputs.sha256 }}
+        run: |
+          files=(typeorm-encryption-decryption-*.tgz)
+          [ "${#files[@]}" -eq 1 ] || { echo "expected one tarball: ${files[*]}"; exit 1; }
+          echo "$SHA256  ${files[0]}" | tee SHA256SUMS.txt | sha256sum -c
+      - name: Release notes from CHANGELOG.md
+        env:
+          VERSION: ${{ inputs.version }}
+        run: node scripts/release-notes.mjs "$VERSION" > RELEASE_NOTES.md
+      - name: Create tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          DIST_TAG: ${{ inputs.dist_tag }}
+        run: |
+          flags=()
+          [ "$DIST_TAG" = next ] && flags+=(--prerelease)
+          [ "$DIST_TAG" = latest ] || flags+=(--latest=false)
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" \
+            --notes-file RELEASE_NOTES.md "${flags[@]}" \
+            typeorm-encryption-decryption-*.tgz SHA256SUMS.txt
+
+  smoke:
+    name: Wait for npm approval, then smoke test from the registry
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install the published version in fresh projects (import, require, NestJS)
+        env:
+          VERSION: ${{ inputs.version }}
+        # Waits for the approval on npmjs.com (up to 2 hours), then installs
+        # the public version. Not approved in time: this job fails and no tag
+        # or GitHub Release is made; the staged version can still be approved
+        # or rejected on npmjs.com, and this job re-run.
+        run: |
+          for attempt in $(seq 1 240); do
+            if npm view "typeorm-encryption-decryption@$VERSION" version >/dev/null 2>&1; then
+              echo "$VERSION is public on npm"; break
+            fi
+            [ "$attempt" = 240 ] && { echo "::error::$VERSION was not approved on npmjs.com within 2 hours"; exit 1; }
+            [ $((attempt % 20)) = 1 ] && echo "waiting for approval on npmjs.com (Staged Packages)"
+            sleep 30
+          done
+          node scripts/runtimes.mjs --from-registry "$VERSION" --only node,node-require,mixed,nest12

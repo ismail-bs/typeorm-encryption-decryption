@@ -1,0 +1,29 @@
+# Only minor and patch updates are opened automatically, grouped into one pull
+# request per ecosystem per week. Major versions can break the build (for
+# example Changesets CLI v3 needs changesets/action v2, and TypeScript, Vitest
+# and ESLint majors need code changes), so they are upgraded deliberately, one
+# at a time, after testing locally.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 3
+    groups:
+      dependencies:
+        patterns: ['*']
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 3
+    groups:
+      actions:
+        patterns: ['*']
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
