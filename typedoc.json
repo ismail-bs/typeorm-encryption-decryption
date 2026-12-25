@@ -1,0 +1,21 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["src/index.ts"],
+  "out": "docs/api",
+  "tsconfig": "tsconfig.json",
+  "name": "typeorm-encryption-decryption",
+  "readme": "none",
+  "excludePrivate": true,
+  "excludeInternal": true,
+  "validation": { "notExported": true, "invalidLink": true, "notDocumented": true },
+  "requiredToBeDocumented": [
+    "Function",
+    "Class",
+    "Interface",
+    "Property",
+    "TypeAlias",
+    "Variable",
+    "Enum"
+  ],
+  "treatWarningsAsErrors": true
+}

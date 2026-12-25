@@ -1,0 +1,136 @@
+{
+  "note": "Written by version 1.0.0. Never edit: every later version must read these.",
+  "keys": {
+    "k1": 1,
+    "2026-12": 2
+  },
+  "searchKey": 9,
+  "values": [
+    {
+      "type": "text",
+      "context": "users.email",
+      "value": "Ada@Example.com",
+      "searchable": true,
+      "normalized": "ada@example.com",
+      "keyId": "k1",
+      "stored": "tfe1.4a825fe23cc0f87483d08db454152ab2.b09118d1.k1.khWJWN-mb3_H8uJxErSSX3CFel75q7YymfSZR6hA97t0mxqS7KZhqsPU3P8"
+    },
+    {
+      "type": "text",
+      "context": "users.email",
+      "value": "ada",
+      "searchable": true,
+      "keyId": "2026-12",
+      "stored": "tfe1.06820bffc2ea357b5a1af893d499aa20.b09118d1.2026-12.IwglQJZTxpPFJnkAA5mCBPRKCCfF-5nDoAm4vrS78as"
+    },
+    {
+      "type": "text",
+      "context": "users.note",
+      "value": "",
+      "searchable": false,
+      "keyId": "k1",
+      "stored": "tfe1...k1.BozbtoHpxm7I1sBlrH5U8g15diQrb-5hhrBJEU4"
+    },
+    {
+      "type": "text",
+      "context": "users.name",
+      "value": "ঢাকা 😀 Größe",
+      "searchable": true,
+      "keyId": "k1",
+      "stored": "tfe1.b63ae16ad11ef1d6e8350642bb7f59fa.b09118d1.k1.ZzZYbaZZ9gXQA5TCDGXYl5x1Gvm6r_x82EBVWgoBbzziOkNCkEwaZQfRgcBcnhIX5lwwOWn6"
+    },
+    {
+      "type": "text",
+      "context": "app.users.email",
+      "value": "x",
+      "searchable": true,
+      "keyId": "k1",
+      "stored": "tfe1.ddd574fd07515fc9e7345439bcf960a8.b09118d1.k1.UqFa7_UAseMe8RNaX2P5GBQDOWVEGpfftnTrX7CS"
+    },
+    {
+      "type": "text",
+      "context": "a\\.b\\\\c.d",
+      "value": "dots",
+      "searchable": true,
+      "keyId": "k1",
+      "stored": "tfe1.ba526d15c6c871feecc1d1bb834ea3c2.b09118d1.k1.TwxqjIVFVhvEyIqQgkD65fIrosNKDAygUWioOkY-qDpr"
+    },
+    {
+      "type": "number",
+      "context": "users.salary",
+      "value": -1234.5,
+      "searchable": true,
+      "keyId": "k1",
+      "stored": "tfe1.81f751540a747c354a67cc8ac20884a2.b09118d1.k1.qtS9_evvRTILSZiPOrX_d33l-Py5Bi1OUxgmWmWh255ddHb8"
+    },
+    {
+      "type": "number",
+      "context": "users.salary",
+      "value": 0,
+      "searchable": true,
+      "keyId": "k1",
+      "stored": "tfe1.833325f9684b32a62575828fdeeaec97.b09118d1.k1.JeiGRzB6d6W6PQXSZRKB2ngBeZEZB3ykg71IYqVC"
+    },
+    {
+      "type": "number",
+      "context": "users.salary",
+      "value": 1e21,
+      "searchable": false,
+      "keyId": "k1",
+      "stored": "tfe1...k1.JDLsOYpWB7128nPdUNTzmpBFTtWSO7jCSeNsaxsNKUNWSQ"
+    },
+    {
+      "type": "boolean",
+      "context": "users.ok",
+      "value": true,
+      "searchable": true,
+      "keyId": "k1",
+      "stored": "tfe1.b7cd93d52f54453c3c15a17d517c798e.b09118d1.k1.iIvVghuUWNWRGcgYFYf6zLIqaPtLrKyNq36IvQKp"
+    },
+    {
+      "type": "boolean",
+      "context": "users.ok",
+      "value": false,
+      "searchable": false,
+      "keyId": "k1",
+      "stored": "tfe1...k1.fX86y7-FDpA4QxZj7ZUBOj1coB_f3K66TVFvSK4n"
+    },
+    {
+      "type": "bigint",
+      "context": "users.big",
+      "value": "-9007199254740993123",
+      "searchable": true,
+      "keyId": "k1",
+      "stored": "tfe1.a0d9869c709f46a9ca276c78ce148a9b.b09118d1.k1.rJxUwgzjP2IhgFrMzkEmIeI3rXW_9l_Vp_HuPkr0ygKq1J2etPtWQ6LZRErowbdYvQ"
+    },
+    {
+      "type": "date",
+      "context": "users.born",
+      "value": "1815-12-10T01:02:03.004Z",
+      "searchable": true,
+      "keyId": "k1",
+      "stored": "tfe1.5e0c0fd1b0a75c6f92b754c61c94d565.b09118d1.k1.4gMDlscMyniCFIuEr11mON6R43sKFc0-Gvm4eBXuRrP4d2LA25QtSHH0tn6hRza3vB3kOUo"
+    },
+    {
+      "type": "bytes",
+      "context": "users.photo",
+      "value": "AP8uCg==",
+      "searchable": true,
+      "keyId": "k1",
+      "stored": "tfe1.7e501d2c3c042b54109d3b3fb930aa11.b09118d1.k1.57sQFFeCiX153DAuQYb-20_YeK01__0r-8r3MSX27f8a"
+    },
+    {
+      "type": "json",
+      "context": "users.data",
+      "value": {
+        "a": [1, null, "ü"],
+        "b": {
+          "c": false
+        }
+      },
+      "searchable": false,
+      "keyId": "k1",
+      "stored": "tfe1...k1.kVo6TOe-3fb8NBe5uaJTrshU-dBm5vea0ppdUpv8jMOPcM2MbS_2TEXNMT18IB4yv_pTsndV8wDEVdjibdr1DQ"
+    }
+  ]
+}

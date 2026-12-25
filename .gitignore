@@ -1,0 +1,23 @@
+# Dependencies and build output
+node_modules/
+dist/
+coverage/
+docs/api/
+*.tgz
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Raw benchmark results (copies live in the notes folder)
+bench/results/
+
+# OS and editor
+.DS_Store
+.idea/
+.vscode/
+
+# Work folders of scripts/
+.examples-check/
+.types-check/

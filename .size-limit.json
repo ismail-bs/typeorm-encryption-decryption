@@ -1,0 +1,17 @@
+[
+  {
+    "name": "ES module entry (minified + brotli, typeorm excluded)",
+    "path": "dist/index.mjs",
+    "ignore": [
+      "reflect-metadata",
+      "node:async_hooks",
+      "async_hooks",
+      "typeorm",
+      "node:crypto",
+      "node:v8",
+      "crypto",
+      "v8"
+    ],
+    "limit": "26 kB"
+  }
+]
