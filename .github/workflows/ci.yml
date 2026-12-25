@@ -65,10 +65,14 @@ jobs:
           for database, tags in versions.items():
               for tag in (tags if full else [tags[0], tags[-1]]):
                   isPostgres = database == 'postgres'
+                  # The image of PostgreSQL 18 and later keeps its data one folder higher.
+                  isNew = isPostgres and int(tag.split('-')[0]) >= 18
+                  folder = '/var/lib/postgresql' + ('' if isNew else '/data')
                   for t, l in lines:
                       servers.append({
                           'database': database, 'version': tag, 'typeorm': t, 'line': l,
                           'port': 5432 if isPostgres else 3306,
+                          'data': folder if isPostgres else '/var/lib/mysql',
                       })
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
               out.write('embedded=' + json.dumps({'include': embedded}) + '\n')
@@ -101,6 +105,8 @@ jobs:
 
   # The addresses are here and not in the plan: GitHub drops the whole output of
   # a job if something in it looks like a password, as in mysql://root:test@...
+  # The data is in memory (--tmpfs): on a slow disk one DROP DATABASE of
+  # PostgreSQL can take minutes, because it waits until everything is written.
   servers:
     name: ${{ matrix.database }} ${{ matrix.version }} · TypeORM ${{ matrix.typeorm }}
     needs: plan
@@ -117,6 +123,7 @@ jobs:
           MARIADB_ROOT_PASSWORD: test
         ports: ['${{ matrix.port }}:${{ matrix.port }}']
         options: >-
+          --tmpfs ${{ matrix.data }}
           --health-cmd "${{ matrix.database == 'postgres' && 'pg_isready -h 127.0.0.1 -U postgres' || format('{0} -h127.0.0.1 -uroot -ptest -e ''SELECT 1''', matrix.database) }}"
           --health-interval 2s --health-timeout 5s --health-retries 60
     steps:
@@ -160,6 +167,7 @@ jobs:
           POSTGRES_PASSWORD: test
         ports: ['5432:5432']
         options: >-
+          --tmpfs /var/lib/postgresql
           --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
           --health-interval 5s --health-timeout 5s --health-retries 30
       mysql:
@@ -168,6 +176,7 @@ jobs:
           MYSQL_ROOT_PASSWORD: test
         ports: ['3306:3306']
         options: >-
+          --tmpfs /var/lib/mysql
           --health-cmd "mysql -h127.0.0.1 -uroot -ptest -e 'SELECT 1'"
           --health-interval 5s --health-timeout 5s --health-retries 30
     steps:
