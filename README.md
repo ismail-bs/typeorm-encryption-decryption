@@ -70,6 +70,8 @@ export const dataSource = enc.protect(
 
 **3.** Create the migration as usual (`typeorm migration:generate`). It needs no keys.
 
+If you run migrations with a `DataSource` of their own, give it the same `entities`. Without them TypeORM does not create its table `typeorm_metadata` in an empty database, and the migration stops with an error. MySQL and MariaDB keep the tables that it made before the error: drop them before you try again.
+
 **4.** Write and read as usual:
 
 ```ts
@@ -269,6 +271,15 @@ All running servers must know the new key **before** one of them writes with it,
 4. `searchKey: () => newKey`
 
 While there are two keys, a search looks for both hashes. One value can then have two hashes, so **the database can miss a duplicate** of a unique column, and upserts on that table are refused. Keep this time short, or do it in a maintenance window. `reencrypt()` stops at a duplicate and tells you the primary key of the row.
+
+During this time, look for a unique value yourself before you save a new or changed one. Without that, someone can register a second time with an email that exists, and then log in to the new, empty account. A search sees both hashes, the unique index only one:
+
+```ts
+const isTaken = await users.exists({ where: { email }, withDeleted: true });
+if (isTaken) throw new Error('This email is already registered');
+```
+
+Two requests at the same moment can still both pass this check. `reencrypt()` finds that too.
 
 ## Keys from a KMS or vault
 

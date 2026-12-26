@@ -271,6 +271,15 @@ describe('migrations', () => {
         }
       }
     }
+    // README, "Quick start": without entities TypeORM does not make its own table.
+    // A new database for each: MySQL keeps the tables of a migration that failed.
+    for (const prepare of [(plain: DataSource) => plain, enc.protect]) {
+      const empty = { ...(await emptyDatabase()), entities: [] } as any;
+      const source = closeLater(prepare(new DataSource(empty)));
+      await source.initialize();
+      source.migrations.push(new Create1700000000000());
+      await expect(source.runMigrations()).rejects.toThrow(/typeorm_metadata/);
+    }
     fresh.migrations.push(new Create1700000000000());
     expect(await fresh.runMigrations()).toHaveLength(1);
     expect((await fresh.driver.createSchemaBuilder().log()).upQueries).toEqual([]);

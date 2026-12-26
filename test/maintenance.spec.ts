@@ -2,9 +2,11 @@
 import {
   Column,
   DataSource,
+  DeleteDateColumn,
   Entity,
   PrimaryColumn,
   PrimaryGeneratedColumn,
+  QueryFailedError,
   UpdateDateColumn,
   type DataSourceOptions,
 } from 'typeorm';
@@ -51,6 +53,7 @@ async function table() {
       @enc.Column({ unique: true, normalize: false, ...email }) email!: string;
       @enc.Column({ type: 'json', nullable: true }) note!: unknown;
       @UpdateDateColumn() changed!: Date;
+      @DeleteDateColumn() deleted!: Date | null;
     }
     const source = enc.protect(
       new DataSource({
@@ -74,6 +77,26 @@ const people = (count: number) =>
   }));
 
 describe('reencrypt', () => {
+  // README, "Change the search key": why the application must look for a value first.
+  it('stops at a duplicate that only a search can see while there are two search keys', async () => {
+    const connect = await table();
+    const first = await connect({ keys: keys(1), searchKey: key(9) });
+    await first.users.insert([{ email: 'a@x.io' }, { email: 'gone@x.io' }]);
+    await first.users.softDelete({ email: 'gone@x.io' });
+    await expect(first.users.insert({ email: 'a@x.io' })).rejects.toThrow(QueryFailedError);
+
+    const second = await connect({ keys: keys(1), searchKey: [key(8), key(9)] });
+    const isTaken = (email: string) => second.users.exists({ where: { email }, withDeleted: true });
+    expect(await isTaken('a@x.io')).toBe(true);
+    expect(await isTaken('gone@x.io')).toBe(true);
+    expect(await isTaken('new@x.io')).toBe(false);
+    await second.users.insert({ email: 'a@x.io' }); // the unique index does not notice it
+    expect(await second.users.countBy({ email: 'a@x.io' })).toBe(2);
+    const error: any = await reencrypt(second.source, second.User).catch((caught) => caught);
+    expect(error).toBeInstanceOf(QueryFailedError);
+    expect(error.primaryKey).toEqual(['1']); // the row that could not be written
+  });
+
   it('moves everything to a new encryption key and a new search key', async () => {
     const connect = await table();
     const first = await connect({ keys: keys(1), searchKey: key(9) });
